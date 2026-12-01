@@ -385,6 +385,9 @@ def main():
     for linha in (bi.get("usuarios") or "").splitlines():
         if ":" in linha:
             u, s = linha.strip().split(":", 1)
+            if not s.strip():
+                log("Usuário '%s' sem senha no config.ini; ficou de fora." % u.strip())
+                continue
             usuarios[u.strip()] = s.strip()
     if not usuarios:
         raise SystemExit("Cadastre pelo menos um usuário em [bi] usuarios = login:senha no config.ini")
