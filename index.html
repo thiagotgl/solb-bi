@@ -9,7 +9,7 @@
 <style>
   :root { --azul: #203864; --azul2: #1f4e79; --fundo: #d6dce4; --faixa: #acb9ca; --card: #f2f2f2; }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 0;
          background: var(--fundo); font-family: Calibri, "Segoe UI", Arial, sans-serif; color: #222; }
   .caixa { width: min(380px, calc(100vw - 32px)); background: var(--card); border-radius: 14px;
            box-shadow: 0 4px 14px rgba(0,0,0,.25); overflow: hidden; }
@@ -25,6 +25,12 @@
   button:disabled { opacity: .6; cursor: wait; }
   .erro { color: #b00020; font-size: 14px; min-height: 18px; margin: 0; }
   .rodape { font-size: 12px; color: #666; text-align: center; padding: 0 24px 18px; }
+  .suporte { width: min(380px, calc(100vw - 32px)); margin-top: 22px; text-align: center; color: #333; }
+  .suporte h2 { margin: 0 0 12px; font-size: 16px; font-weight: 400; color: #5b6b7f; }
+  .suporte .linha { display: flex; justify-content: center; align-items: center; gap: 22px; flex-wrap: wrap; margin-bottom: 14px; }
+  .suporte a { display: inline-flex; align-items: center; gap: 8px; color: #111; text-decoration: none; font-size: 18px; font-weight: 600; }
+  .suporte a:hover { text-decoration: underline; }
+  .suporte svg { width: 20px; height: 20px; flex: none; }
 </style>
 </head>
 <body>
@@ -40,6 +46,23 @@
       <button id="entrar" type="submit">Entrar</button>
     </form>
     <div class="rodape">Acesso restrito. Os dados só abrem com login e senha válidos.</div>
+  </div>
+  <div class="suporte">
+    <h2>Suporte Nassau Tecnologia</h2>
+    <div class="linha">
+      <a href="https://wa.me/558120116699" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#a998d6" d="M12 4C6.5 4 2 7.6 2 12c0 2.3 1.2 4.3 3.1 5.8L4.5 21l3.6-1.9c1.2.4 2.5.6 3.9.6 5.5 0 10-3.6 10-8S17.5 4 12 4z"/></svg>
+        WhatsApp
+      </a>
+      <a href="tel:+558120116699">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#d6336c" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>
+        81 2011-6699
+      </a>
+    </div>
+    <a href="mailto:suporte@nassautecnologia.com.br">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#a998d6" d="M3 5h18c.6 0 1 .4 1 1v12c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1V6c0-.6.4-1 1-1zm9 7.2L4 7v1.8l8 5.2 8-5.2V7z"/></svg>
+      suporte@nassautecnologia.com.br
+    </a>
   </div>
 <script src="cripto.js"></script>
 <script>
