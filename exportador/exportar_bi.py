@@ -373,6 +373,7 @@ def main():
     ap.add_argument("--repo", help="pasta do repositório do site")
     ap.add_argument("--json", help="também salva o JSON aberto (só para conferência local)")
     ap.add_argument("--sem-publicar", action="store_true")
+    ap.add_argument("--forcar", action="store_true", help="regrava mesmo sem mudança (use depois de trocar usuários/senhas)")
     a = ap.parse_args()
 
     cfg = configparser.ConfigParser()
@@ -389,6 +390,17 @@ def main():
         raise SystemExit("Cadastre pelo menos um usuário em [bi] usuarios = login:senha no config.ini")
 
     payload = exportar(pasta)
+    # Só regrava/publica se os números (ou os usuários) mudaram; a tarefa roda todo dia.
+    marca = hashlib.sha256((json.dumps({k: v for k, v in payload.items() if k != "gerado_em"}, sort_keys=True,
+                                        ensure_ascii=False) + json.dumps(sorted(usuarios.items()))).encode()).hexdigest()
+    arq_marca = os.path.join(os.path.dirname(os.path.abspath(a.config)), "dados", "saida", "bi-ultima-publicacao.txt")
+    try:
+        anterior = open(arq_marca, encoding="utf-8").read().strip()
+    except OSError:
+        anterior = ""
+    if marca == anterior and not a.forcar and not a.json:
+        log("Dados do BI iguais aos já publicados; nada a fazer.")
+        return
     if a.json:
         with open(a.json, "w", encoding="utf-8") as fh:
             json.dump(payload, fh, ensure_ascii=False)
@@ -400,6 +412,9 @@ def main():
     log("Gravado %s (%.0f KB)" % (destino, os.path.getsize(destino) / 1024))
     if repo and not a.sem_publicar:
         publicar(repo)
+        os.makedirs(os.path.dirname(arq_marca), exist_ok=True)
+        with open(arq_marca, "w", encoding="utf-8") as fh:
+            fh.write(marca)
 
 
 if __name__ == "__main__":
