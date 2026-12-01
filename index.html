@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>BI SOLB - Entrar</title>
+<link rel="icon" href="img/solb.png">
+<style>
+  :root { --azul: #203864; --azul2: #1f4e79; --fundo: #d6dce4; --faixa: #acb9ca; --card: #f2f2f2; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         background: var(--fundo); font-family: Calibri, "Segoe UI", Arial, sans-serif; color: #222; }
+  .caixa { width: min(380px, calc(100vw - 32px)); background: var(--card); border-radius: 14px;
+           box-shadow: 0 4px 14px rgba(0,0,0,.25); overflow: hidden; }
+  .topo { background: #fff; padding: 22px 24px 14px; text-align: center; border-bottom: 6px solid var(--faixa); }
+  .topo img { height: 46px; }
+  .topo h1 { margin: 10px 0 0; font-size: 20px; color: var(--azul2); font-weight: 700; }
+  form { padding: 22px 24px 26px; display: grid; gap: 14px; }
+  label { font-size: 14px; font-weight: 600; color: #333; display: grid; gap: 6px; }
+  input { font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid #b5b5b5; border-radius: 6px; background: #fff; }
+  input:focus { outline: 2px solid var(--azul2); border-color: var(--azul2); }
+  button { font: inherit; font-size: 16px; font-weight: 700; padding: 11px; border: 0; border-radius: 6px;
+           background: var(--azul); color: #fff; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .erro { color: #b00020; font-size: 14px; min-height: 18px; margin: 0; }
+  .rodape { font-size: 12px; color: #666; text-align: center; padding: 0 24px 18px; }
+</style>
+</head>
+<body>
+  <div class="caixa">
+    <div class="topo">
+      <img src="img/solb.png" alt="SOLB">
+      <h1>Painéis de BI</h1>
+    </div>
+    <form id="form" autocomplete="on">
+      <label>Login <input id="login" name="username" autocomplete="username" required autofocus></label>
+      <label>Senha <input id="senha" name="password" type="password" autocomplete="current-password" required></label>
+      <p class="erro" id="erro" role="alert"></p>
+      <button id="entrar" type="submit">Entrar</button>
+    </form>
+    <div class="rodape">Acesso restrito. Os dados só abrem com login e senha válidos.</div>
+  </div>
+<script src="cripto.js"></script>
+<script>
+  const form = document.getElementById('form'), erro = document.getElementById('erro'), btn = document.getElementById('entrar');
+  try { if (sessionStorage.getItem('solb-bi-chave')) location.replace('painel.html'); } catch (e) {}
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    erro.textContent = ''; btn.disabled = true; btn.textContent = 'Validando...';
+    try {
+      const chave = await SolbCripto.entrar(document.getElementById('login').value, document.getElementById('senha').value);
+      if (!chave) { erro.textContent = 'Login ou senha inválidos.'; return; }
+      sessionStorage.setItem('solb-bi-chave', chave);
+      location.href = 'painel.html';
+    } catch (e) {
+      erro.textContent = e.message || 'Erro ao validar. Tente de novo.';
+    } finally { btn.disabled = false; btn.textContent = 'Entrar'; }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>BI SOLB - Painéis</title>
+<link rel="icon" href="img/solb.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <nav class="menu">
+    <img src="img/solb.png" alt="SOLB" class="menu-logo">
+    <div class="abas" id="abas" role="tablist"></div>
+    <div class="menu-dir">
+      <span id="atualizado" class="atualizado"></span>
+      <button id="sair" class="sair" type="button">Sair</button>
+    </div>
+  </nav>
+  <main id="conteudo"><div class="carregando">Carregando dados...</div></main>
+<script>
+  try { if (!sessionStorage.getItem('solb-bi-chave')) location.replace('index.html'); } catch (e) { location.replace('index.html'); }
+</script>
+<script src="vendor/chart.umd.min.js"></script>
+<script src="vendor/chartjs-plugin-datalabels.min.js"></script>
+<script src="cripto.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
