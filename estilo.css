@@ -90,3 +90,18 @@ main { padding: 0 0 24px; }
   .cabecalho h1 { font-size: 18px; }
   .menu { padding: 6px 12px; }
 }
+
+/* aba Agendados x Realizados */
+.g-ar-topo { grid-template-columns: 200px 1fr 1fr 1fr 1fr; }
+.g-ar-topo .kpi .valor { font-size: 40px; font-weight: 700; margin: 12px 0 4px; }
+.kpi .sub { font-size: 13px; color: #555; }
+.kpi.ar-real .valor { color: var(--verde); }
+.kpi.ar-dif .valor { color: #c00000; }
+.ar-tab { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ar-tab th { background: var(--azul); color: #fff; padding: 6px 8px; text-align: right; }
+.ar-tab td { padding: 5px 8px; text-align: right; border-bottom: 1px solid #d9d9d9; }
+.ar-tab th:first-child, .ar-tab td:first-child { text-align: left; }
+.ar-tab tr:nth-child(even) td { background: #e7e6e6; }
+.ar-tab tr.tot td { font-weight: 700; background: var(--fundo); border-top: 2px solid var(--azul); }
+.ar-tab td.neg { color: #c00000; }
+@media (max-width: 900px) { .g-ar-topo { grid-template-columns: 1fr 1fr; } .g-ar-topo .filtro { grid-column: 1 / -1; } .ar-tab { font-size: 12px; } }

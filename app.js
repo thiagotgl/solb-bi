@@ -356,6 +356,62 @@ PAINEIS.atend = { nome: 'Atendimentos', montar(D) {
   F.atualizar = upd; return F;
 } };
 
+// ---------- AGENDADOS x REALIZADOS (Biodata: agendamentos x atendimentos)
+PAINEIS.agrea = { nome: 'Agendados x Realizados', montar(D) {
+  const BA = new Base(D.paineis.agend), BR = new Base(D.paineis.atend);
+  const F = folha('Painel Agendados x Realizados (Biodata)');
+  const a = () => upd();
+  const uniao = (d) => [...new Set([...BA.valores(d), ...BR.valores(d)])];
+  const fAno = new Filtro({ titulo: 'Ano', valores: uniao('ano'), padrao: 'ultimo', ordem: 'num', onMuda: a });
+  const fMes = new Filtro({ titulo: 'Mês', valores: uniao('mes'), ordem: 'mes', onMuda: a });
+  const k = (titulo, cls, sub) => { const c = kpi(titulo); c.classList.add(cls); const s = el('div', 'sub', esc(sub)); c.append(s); c.sub = s; return c; };
+  const kA = k('Total Agendados', 'ar-agend', 'consultas e exames marcados'), kR = k('Total Realizados', 'ar-real', 'pacientes atendidos');
+  const kD = k('Diferença (não realizados)', 'ar-dif', ''), kP = k('% de Realização', 'ar-pct', 'realizados ÷ agendados');
+  const cGraf = cartao('Agendados x Realizados por Mês', { centro: true, cls: 'muitoalto' });
+  const cTab = el('div', 'card'); cTab.append(el('h2', 'centro', 'Tabela Mês a Mês'));
+  const tab = el('table', 'ar-tab'); tab.innerHTML = '<thead><tr><th>Mês</th><th>Agendados</th><th>Realizados</th><th>Diferença</th><th>% Realização</th></tr></thead>';
+  const corpo = el('tbody'); tab.append(corpo); cTab.append(tab);
+  F.linha('g-ar-topo', fAno.render(), kA, kR, kD, kP);
+  F.linha('g-1-4', fMes.render(), cGraf);
+  F.linha('g-full', cTab);
+  document.getElementById('conteudo').append(F);
+
+  const nBR = (v) => Math.round(v || 0).toLocaleString('pt-BR');
+  const pct = (r, ag) => (ag ? fPct(r / ag, 1) : '-');
+  const rot = { display: (c) => c.dataset.data[c.dataIndex] > 0, anchor: 'end', align: 'end', offset: 1, color: '#222', font: { size: 11, weight: 600 }, formatter: (v) => fInt(v) };
+  const ch = new Chart(cGraf.canvas, {
+    data: { labels: [], datasets: [
+      { type: 'line', label: '% de Realização', data: [], borderColor: '#ed7d31', backgroundColor: '#ed7d31', borderWidth: 2, pointRadius: 3, yAxisID: 'p', order: 0,
+        datalabels: { display: (c) => c.dataset.data[c.dataIndex] != null, align: 'top', color: '#c55a11', font: { size: 11, weight: 700 }, formatter: (v) => fPct(v, 1) } },
+      { type: 'bar', label: 'Agendados', data: [], backgroundColor: COR.azul, yAxisID: 'y', order: 1, barPercentage: 0.9, categoryPercentage: 0.75, datalabels: rot },
+      { type: 'bar', label: 'Realizados', data: [], backgroundColor: COR.verde, yAxisID: 'y', order: 1, barPercentage: 0.9, categoryPercentage: 0.75, datalabels: rot },
+    ] },
+    options: {
+      layout: { padding: { top: 10 } },
+      scales: { y: { beginAtZero: true, grace: '30%', grid: { color: COR.grade }, ticks: { callback: (v) => nBR(v) } },
+        p: { display: false, min: -2.2, max: 1.05 }, x: { grid: { display: false }, ticks: { autoSkip: false, font: { size: 11 } } } },
+      plugins: { legend: { display: true, position: 'bottom', labels: { boxWidth: 10, font: { size: 12 } } },
+        tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + (c.dataset.type === 'line' ? fPct(c.raw, 1) : nBR(c.raw)) } } },
+    },
+  });
+
+  function upd() {
+    const f = { ano: fAno.set, mes: fMes.set };
+    const ma = BA.agrupar(f, 'mes', ['qtd']), mr = BR.agrupar(f, 'mes', ['qtd']);
+    const meses = [...new Set([...ma.keys(), ...mr.keys()])].sort((x, y) => ordemMes(x) - ordemMes(y));
+    const ag = meses.map((m) => (ma.get(m) || [0])[0]), re = meses.map((m) => (mr.get(m) || [0])[0]);
+    const tA = ag.reduce((s, v) => s + v, 0), tR = re.reduce((s, v) => s + v, 0);
+    kA.set(nBR(tA)); kR.set(nBR(tR)); kD.set(nBR(tA - tR)); kP.set(pct(tR, tA));
+    kD.sub.textContent = tA ? fPct((tA - tR) / tA, 1) + ' dos agendados' : '';
+    ch.data.labels = meses; ch.data.datasets[0].data = meses.map((m, i) => (ag[i] ? re[i] / ag[i] : null));
+    ch.data.datasets[1].data = ag; ch.data.datasets[2].data = re; ch.update();
+    const ano = fAno.rotulo === 'Todos' ? '' : ' ' + fAno.rotulo;
+    corpo.innerHTML = meses.map((m, i) => `<tr><td>${esc(m)}</td><td>${nBR(ag[i])}</td><td>${nBR(re[i])}</td><td class="neg">${nBR(ag[i] - re[i])}</td><td>${pct(re[i], ag[i])}</td></tr>`).join('')
+      + `<tr class="tot"><td>TOTAL${esc(ano)}</td><td>${nBR(tA)}</td><td>${nBR(tR)}</td><td class="neg">${nBR(tA - tR)}</td><td>${pct(tR, tA)}</td></tr>`;
+  }
+  F.atualizar = upd; return F;
+} };
+
 // ---------- EXAMES (Biodata)
 PAINEIS.exames = { nome: 'Exames', montar(D) {
   const B = new Base(D.paineis.exames), K = D.constantes.exames_pct, L = D.listas_exames || {};
@@ -567,7 +623,7 @@ PAINEIS.cx = { nome: 'Ligações (3CX)', montar(D) {
   if (!D) { sessionStorage.removeItem('solb-bi-chave'); location.replace('index.html'); return; }
   document.getElementById('atualizado').textContent = 'Dados de ' + D.gerado_em;
 
-  const ordem = ['agend', 'atend', 'exames', 'cirurg', 'comp', 'cx'];
+  const ordem = ['agend', 'atend', 'agrea', 'exames', 'cirurg', 'comp', 'cx'];
   const abas = document.getElementById('abas'), montados = {};
   function abrir(id) {
     [...abas.children].forEach((b) => b.setAttribute('aria-selected', String(b.dataset.id === id)));
