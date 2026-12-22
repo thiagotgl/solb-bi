@@ -159,40 +159,51 @@ function rosca(canvas) {
 
 const rotBarra = { display: (c) => c.dataset.data[c.dataIndex] > 0, color: '#fff', anchor: 'start', align: 'end', offset: 2, font: { size: 11 }, formatter: (v) => fInt(v), clip: true };
 
+// Linha de % em laranja, numa faixa própria acima das barras (mesmo visual de Agendados x Realizados).
+// As barras ficam com ~3/4 da altura; o 0% da linha cai em 80% da altura e o maior % em 94%.
+// Com muitos itens (convênios, tipos) os % ficam na vertical para não encavalar.
+const apertado = (ch) => ch.width / (ch.data.labels.length || 1) < 42;
+const linhaLaranja = (casasPct) => ({ borderColor: '#ed7d31', backgroundColor: '#ed7d31', borderWidth: 2, pointRadius: 3,
+  datalabels: { display: true, align: 'top', rotation: (c) => (apertado(c.chart) ? -90 : 0), color: '#c55a11', font: { size: 11, weight: 700 }, formatter: (v) => fPct(v, casasPct) } });
+function faixaLinha(ch, pct) {
+  const alt = (Math.max(0, ...pct.filter(isFinite)) || 1) / (apertado(ch) ? 0.08 : 0.14);
+  ch.options.scales.p.min = -0.8 * alt; ch.options.scales.p.max = 0.2 * alt;
+}
+
 // Barras por mês com linha de % (como os gráficos "Total ... Por Mês")
-function barrasMes(canvas, { casasPct = 1 } = {}) {
+function barrasMes(canvas, { casasPct = 1, laranja = false } = {}) {
   const ch = new Chart(canvas, {
     data: {
       labels: [], datasets: [
         { type: 'line', data: [], borderColor: COR.linha, borderWidth: 1.2, pointRadius: 0, yAxisID: 'p', order: 0,
-          datalabels: { display: true, align: 'top', anchor: 'end', color: '#222', font: { size: 11, weight: 600 }, formatter: (v) => fPct(v, casasPct) } },
+          datalabels: { display: true, align: 'top', anchor: 'end', color: '#222', font: { size: 11, weight: 600 }, formatter: (v) => fPct(v, casasPct) }, ...(laranja ? linhaLaranja(casasPct) : {}) },
         { type: 'bar', data: [], backgroundColor: COR.azul, yAxisID: 'y', order: 1, barPercentage: 0.7, datalabels: rotBarra },
       ],
     },
     options: {
       layout: { padding: { top: 18 } },
-      scales: { y: { beginAtZero: true, grid: { color: COR.grade } }, p: { display: false, beginAtZero: true, grace: '12%' }, x: { grid: { display: false }, ticks: { font: { size: 11 }, autoSkip: false, maxRotation: 45 } } },
+      scales: { y: { beginAtZero: true, grace: laranja ? '33%' : 0, grid: { color: COR.grade } }, p: { display: false, beginAtZero: true, grace: '12%' }, x: { grid: { display: false }, ticks: { font: { size: 11 }, autoSkip: false, maxRotation: 45 } } },
       plugins: { tooltip: { callbacks: { label: (c) => (c.dataset.type === 'line' ? fPct(c.raw, 2) : fInt(c.raw)) } } },
     },
   });
-  return { set(labels, qtd, pct) { ch.data.labels = labels; ch.data.datasets[1].data = qtd; ch.data.datasets[0].data = pct; ch.update(); } };
+  return { set(labels, qtd, pct) { ch.data.labels = labels; ch.data.datasets[1].data = qtd; ch.data.datasets[0].data = pct; if (laranja) faixaLinha(ch, pct); ch.update(); } };
 }
 
 // Barras verticais com rótulo de quantidade e % (Top / por convênio / por unidade filtrado)
-function barrasV(canvas, { casasPct = 2, linha = true, rotacao = 45 } = {}) {
+function barrasV(canvas, { casasPct = 2, linha = true, rotacao = 45, laranja = false } = {}) {
   const ds = [{ type: 'bar', data: [], backgroundColor: COR.azul, yAxisID: 'y', order: 1, barPercentage: 0.75, datalabels: rotBarra }];
   if (linha) ds.unshift({ type: 'line', data: [], borderColor: COR.linha, borderWidth: 1, pointRadius: 0, yAxisID: 'p', order: 0,
-    datalabels: { display: true, align: 'top', anchor: 'end', color: '#222', font: { size: 10 }, formatter: (v) => fPct(v, casasPct) } });
+    datalabels: { display: true, align: 'top', anchor: 'end', color: '#222', font: { size: 10 }, formatter: (v) => fPct(v, casasPct) }, ...(laranja ? linhaLaranja(casasPct) : {}) });
   const ch = new Chart(canvas, {
     data: { labels: [], datasets: ds },
     options: {
       layout: { padding: { top: 18 } },
-      scales: { y: { beginAtZero: true, grid: { color: COR.grade } }, p: { display: false, beginAtZero: true, grace: '12%' },
+      scales: { y: { beginAtZero: true, grace: laranja ? '33%' : 0, grid: { color: COR.grade } }, p: { display: false, beginAtZero: true, grace: '12%' },
         x: { grid: { display: false }, ticks: { font: { size: 10 }, autoSkip: false, maxRotation: rotacao, minRotation: 0 } } },
       plugins: { tooltip: { callbacks: { label: (c) => (c.dataset.type === 'line' ? fPct(c.raw, 2) : fInt(c.raw)) } } },
     },
   });
-  return { set(labels, qtd, pct) { ch.data.labels = labels; ch.data.datasets[linha ? 1 : 0].data = qtd; if (linha) ch.data.datasets[0].data = pct; ch.update(); } };
+  return { set(labels, qtd, pct) { ch.data.labels = labels; ch.data.datasets[linha ? 1 : 0].data = qtd; if (linha) ch.data.datasets[0].data = pct; if (linha && laranja) faixaLinha(ch, pct); ch.update(); } };
 }
 
 // Barras horizontais (Top 10 etc.): quantidade dentro da barra e % na ponta
@@ -326,9 +337,9 @@ PAINEIS.atend = { nome: 'Atendimentos', montar(D) {
   F.linha('g-1-1-3', fConv.render(), cMedia, cConvMes);
 
   document.getElementById('conteudo').append(F);
-  const gTot = rosca(cTot.canvas), gMes = barrasMes(cMes.canvas), gMed = barrasH(cMed.canvas), gTipo = pizza(cTipo.canvas);
-  const gConvTop = barrasH(cConvTop.canvas), gUni = barrasH(cUni.canvas), gConv = barrasV(cConv.canvas, { rotacao: 60 });
-  const gMedMes = barrasV(cMedMes.canvas), gMedUni = barrasV(cMedUni.canvas, { rotacao: 0 }), gMedia = rosca(cMedia.canvas), gConvMes = barrasV(cConvMes.canvas);
+  const gTot = rosca(cTot.canvas), gMes = barrasMes(cMes.canvas, { laranja: true }), gMed = barrasH(cMed.canvas), gTipo = pizza(cTipo.canvas);
+  const gConvTop = barrasH(cConvTop.canvas), gUni = barrasH(cUni.canvas), gConv = barrasV(cConv.canvas, { laranja: true, rotacao: 60 });
+  const gMedMes = barrasV(cMedMes.canvas, { laranja: true }), gMedUni = barrasV(cMedUni.canvas, { laranja: true, rotacao: 0 }), gMedia = rosca(cMedia.canvas), gConvMes = barrasV(cConvMes.canvas, { laranja: true });
   const serie = (arr) => [arr.map((x) => x[0]), arr.map((x) => x[1][0]), arr.map((x) => x[1][0] / K)];
 
   function upd() {
@@ -446,9 +457,9 @@ PAINEIS.exames = { nome: 'Exames', montar(D) {
   F.linha('g-1-4', coluna(fMes2.render(), fTipo.render()), cTopEx);
 
   document.getElementById('conteudo').append(F);
-  const gTot = rosca(cTot.canvas), gMes = barrasMes(cMes.canvas, { casasPct: 2 }), gUni = barrasH(cUni.canvas), gConvTop = barrasH(cConvTop.canvas);
-  const gProf = rosca(cProf.canvas), gSol = barrasH(cSol.canvas), gTipo = barrasV(cTipo.canvas, { rotacao: 90 });
-  const gConv = barrasV(cConv.canvas, { rotacao: 60 }), gTopEx = barrasH(cTopEx.canvas);
+  const gTot = rosca(cTot.canvas), gMes = barrasMes(cMes.canvas, { laranja: true, casasPct: 2 }), gUni = barrasH(cUni.canvas), gConvTop = barrasH(cConvTop.canvas);
+  const gProf = rosca(cProf.canvas), gSol = barrasH(cSol.canvas), gTipo = barrasV(cTipo.canvas, { laranja: true, rotacao: 90 });
+  const gConv = barrasV(cConv.canvas, { laranja: true, rotacao: 60 }), gTopEx = barrasH(cTopEx.canvas);
   const serie = (arr) => [arr.map((x) => x[0]), arr.map((x) => x[1][0]), arr.map((x) => x[1][0] / K)];
   const lista = (k) => (L[k] ? new Set(L[k]) : null);
   const sRm = lista('RM'), sUsg = lista('USG'), sTomo = lista('TOMOGRAFIA');
@@ -506,9 +517,9 @@ PAINEIS.cirurg = { nome: 'Cirurgias', montar(D) {
   F.sub('g-full', cConv);
 
   document.getElementById('conteudo').append(F);
-  const gTot = rosca(cTot.canvas), gMes = barrasMes(cMes.canvas, { casasPct: 2 }), gUni = barrasH(cUni.canvas);
+  const gTot = rosca(cTot.canvas), gMes = barrasMes(cMes.canvas, { laranja: true, casasPct: 2 }), gUni = barrasH(cUni.canvas);
   const gConvTop = barrasH(cConvTop.canvas), gSol = barrasH(cSol.canvas), gProf = rosca(cProf.canvas), gConvSel = rosca(cConvSel.canvas);
-  const gConv = barrasV(cConv.canvas, { rotacao: 60 });
+  const gConv = barrasV(cConv.canvas, { laranja: true, rotacao: 60 });
   const serie = (arr) => [arr.map((x) => x[0]), arr.map((x) => x[1][0]), arr.map((x) => x[1][0] / K)];
 
   function upd() {
