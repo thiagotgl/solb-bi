@@ -290,7 +290,7 @@ PAINEIS.agend = { nome: 'Agendamentos', montar(D) {
   F.linha('g-1-1-3', fAno.render(), cTot, cMes);
   F.linha('g-1-4', fMes.render(), cTop);
   document.getElementById('conteudo').append(F);
-  const gTot = rosca(cTot.canvas), gMes = barrasMes(cMes.canvas), gTop = barrasH(cTop.canvas);
+  const gTot = rosca(cTot.canvas), gMes = barrasMes(cMes.canvas, { laranja: true }), gTop = barrasH(cTop.canvas);
   function upd() {
     const fa = { ano: fAno.set };
     const total = B.total(fa, 'qtd'); gTot.set(fInt(total));
